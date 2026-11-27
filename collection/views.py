@@ -67,6 +67,7 @@ class GameDeleteView(OwnerMixin, DeleteView):
     model = Game
     template_name = "collection/confirm_delete.html"
     success_url = reverse_lazy("game_list")
+    extra_context = {"cancel_url": reverse_lazy("game_list")}
 
     def form_valid(self, form):
         messages.success(self.request, "Game deleted.")
@@ -154,6 +155,7 @@ class WantDeleteView(OwnerMixin, DeleteView):
     model = WantedGame
     template_name = "collection/confirm_delete.html"
     success_url = reverse_lazy("want_list")
+    extra_context = {"cancel_url": reverse_lazy("want_list")}
 
     def form_valid(self, form):
         messages.success(self.request, "Removed from your want list.")
