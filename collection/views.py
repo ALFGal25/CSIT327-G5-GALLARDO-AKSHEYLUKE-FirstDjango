@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
@@ -19,6 +20,15 @@ class OwnerMixin(LoginRequiredMixin):
         return super().get_queryset().filter(owner=self.request.user)
 
 
+class GameFormMixin:
+    """Gives GameForm the current user so it can check for duplicate games."""
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+
 # ---------------------------------------------------------------- collection
 class GameListView(OwnerMixin, ListView):
     model = Game
@@ -26,12 +36,12 @@ class GameListView(OwnerMixin, ListView):
     context_object_name = "games"
 
 
-class GameCreateView(LoginRequiredMixin, CreateView):
+class GameCreateView(LoginRequiredMixin, GameFormMixin, CreateView):
     model = Game
     form_class = GameForm
     template_name = "collection/form.html"
     success_url = reverse_lazy("game_list")
-    extra_context = {"heading": "Add a game"}
+    extra_context = {"heading": "Add a game", "cancel_url": reverse_lazy("game_list")}
 
     def form_valid(self, form):
         form.instance.owner = self.request.user
@@ -39,12 +49,12 @@ class GameCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class GameUpdateView(OwnerMixin, UpdateView):
+class GameUpdateView(OwnerMixin, GameFormMixin, UpdateView):
     model = Game
     form_class = GameForm
     template_name = "collection/form.html"
     success_url = reverse_lazy("game_list")
-    extra_context = {"heading": "Edit game"}
+    extra_context = {"heading": "Edit game", "cancel_url": reverse_lazy("game_list")}
 
     def form_valid(self, form):
         messages.success(self.request, "Game updated.")
@@ -103,7 +113,7 @@ class WantCreateView(LoginRequiredMixin, CreateView):
     form_class = WantedGameForm
     template_name = "collection/form.html"
     success_url = reverse_lazy("want_list")
-    extra_context = {"heading": "Add to want list"}
+    extra_context = {"heading": "Add to want list", "cancel_url": reverse_lazy("want_list")}
 
     def get_initial(self):
         # The search page links here with ?title=...&platform=... pre-filled.
@@ -117,6 +127,18 @@ class WantCreateView(LoginRequiredMixin, CreateView):
     def form_valid(self, form):
         form.instance.owner = self.request.user
         messages.success(self.request, f"Added {form.instance.title} to your want list.")
+        return super().form_valid(form)
+
+
+class WantUpdateView(OwnerMixin, UpdateView):
+    model = WantedGame
+    form_class = WantedGameForm
+    template_name = "collection/form.html"
+    success_url = reverse_lazy("want_list")
+    extra_context = {"heading": "Edit want-list entry", "cancel_url": reverse_lazy("want_list")}
+
+    def form_valid(self, form):
+        messages.success(self.request, "Want-list entry updated.")
         return super().form_valid(form)
 
 
@@ -135,12 +157,18 @@ class WantDeleteView(OwnerMixin, DeleteView):
 def want_bought(request, pk):
     """Move a wanted game into the collection once it has been bought."""
     wanted = get_object_or_404(WantedGame, pk=pk, owner=request.user)
-    game = Game.objects.create(
-        owner=request.user,
-        title=wanted.title,
-        platform=wanted.platform,
-        price=wanted.expected_price or 0,
-    )
-    wanted.delete()
+    already_owned = Game.objects.filter(
+        owner=request.user, title__iexact=wanted.title, platform=wanted.platform
+    ).exists()
+    with transaction.atomic():
+        game = Game.objects.create(
+            owner=request.user,
+            title=wanted.title,
+            platform=wanted.platform,
+            price=wanted.expected_price or 0,
+        )
+        wanted.delete()
     messages.success(request, f"{game.title} moved to your collection. Fill in its details below.")
+    if already_owned:
+        messages.warning(request, f"Heads up: you already owned a copy of {game.title} on this platform.")
     return redirect("game_edit", pk=game.pk)

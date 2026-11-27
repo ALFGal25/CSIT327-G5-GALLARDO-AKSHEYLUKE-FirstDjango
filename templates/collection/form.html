@@ -6,6 +6,6 @@
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit" class="btn">Save</button>
-    <a class="btn btn-light" href="javascript:history.back()">Cancel</a>
+    <a class="btn btn-light" href="{{ cancel_url }}">Cancel</a>
 </form>
 {% endblock %}

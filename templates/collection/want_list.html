@@ -25,6 +25,7 @@
                         {% csrf_token %}
                         <button type="submit" class="link-btn">I bought it</button>
                     </form>
+                    <a href="{% url 'want_edit' w.pk %}">Edit</a>
                     <a class="danger" href="{% url 'want_delete' w.pk %}">Remove</a>
                 </td>
             </tr>

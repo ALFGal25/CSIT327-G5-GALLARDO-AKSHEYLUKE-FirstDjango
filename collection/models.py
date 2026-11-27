@@ -4,21 +4,41 @@ from django.db import models
 
 
 class Platform(models.TextChoices):
+    # Nintendo
     NES = "NES", "NES"
     SNES = "SNES", "Super Nintendo (SNES)"
     N64 = "N64", "Nintendo 64"
     GAMECUBE = "GC", "GameCube"
+    WII = "WII", "Nintendo Wii"
+    WIIU = "WIIU", "Nintendo Wii U"
+    SWITCH = "SWITCH", "Nintendo Switch"
+    SWITCH2 = "SWITCH2", "Nintendo Switch 2"
     GAMEBOY = "GB", "Game Boy"
     GBC = "GBC", "Game Boy Color"
     GBA = "GBA", "Game Boy Advance"
     NDS = "NDS", "Nintendo DS"
+    N3DS = "3DS", "Nintendo 3DS"
+    # Sega
     GENESIS = "GEN", "Sega Genesis / Mega Drive"
     SATURN = "SAT", "Sega Saturn"
     DREAMCAST = "DC", "Sega Dreamcast"
+    # Sony
     PS1 = "PS1", "PlayStation"
     PS2 = "PS2", "PlayStation 2"
+    PS3 = "PS3", "PlayStation 3"
+    PS4 = "PS4", "PlayStation 4"
+    PS5 = "PS5", "PlayStation 5"
     PSP = "PSP", "PSP"
+    VITA = "VITA", "PlayStation Vita"
+    # Microsoft
+    XBOX = "XBOX", "Xbox"
+    X360 = "X360", "Xbox 360"
+    XONE = "XONE", "Xbox One"
+    XSERIES = "XSERIES", "Xbox Series X|S"
+    # Other
     ATARI = "ATARI", "Atari 2600"
+    PC = "PC", "PC"
+    STEAMDECK = "STEAMDECK", "Steam Deck"
     OTHER = "OTHER", "Other"
 
 

@@ -9,6 +9,7 @@ urlpatterns = [
     path("search/", views.SearchView.as_view(), name="search"),
     path("wantlist/", views.WantListView.as_view(), name="want_list"),
     path("wantlist/add/", views.WantCreateView.as_view(), name="want_add"),
+    path("wantlist/<int:pk>/edit/", views.WantUpdateView.as_view(), name="want_edit"),
     path("wantlist/<int:pk>/delete/", views.WantDeleteView.as_view(), name="want_delete"),
     path("wantlist/<int:pk>/bought/", views.want_bought, name="want_bought"),
 ]
