@@ -9,6 +9,8 @@ from django.views.generic import (
     CreateView, DeleteView, ListView, TemplateView, UpdateView,
 )
 
+from campusconnect.mixins import FormFeedbackMixin
+
 from .forms import GameForm, WantedGameForm
 from .models import Game, Platform, WantedGame
 
@@ -20,8 +22,8 @@ class OwnerMixin(LoginRequiredMixin):
         return super().get_queryset().filter(owner=self.request.user)
 
 
-class GameFormMixin:
-    """Gives GameForm the current user so it can check for duplicate games."""
+class UserFormMixin:
+    """Gives the form the current user so it can check for duplicates."""
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -36,7 +38,7 @@ class GameListView(OwnerMixin, ListView):
     context_object_name = "games"
 
 
-class GameCreateView(LoginRequiredMixin, GameFormMixin, CreateView):
+class GameCreateView(LoginRequiredMixin, FormFeedbackMixin, UserFormMixin, CreateView):
     model = Game
     form_class = GameForm
     template_name = "collection/form.html"
@@ -49,7 +51,7 @@ class GameCreateView(LoginRequiredMixin, GameFormMixin, CreateView):
         return super().form_valid(form)
 
 
-class GameUpdateView(OwnerMixin, GameFormMixin, UpdateView):
+class GameUpdateView(OwnerMixin, FormFeedbackMixin, UserFormMixin, UpdateView):
     model = Game
     form_class = GameForm
     template_name = "collection/form.html"
@@ -79,9 +81,15 @@ class SearchView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        q = self.request.GET.get("q", "").strip()
+        q = self.request.GET.get("q", "").strip()[:150]
         platform = self.request.GET.get("platform", "")
+        if platform not in Platform.values:
+            platform = ""
         searched = bool(q or platform)
+
+        submitted = "q" in self.request.GET or "platform" in self.request.GET
+        if submitted and not searched:
+            messages.error(self.request, "Type a game title or choose a platform to search.")
 
         results = []
         if searched:
@@ -108,7 +116,7 @@ class WantListView(OwnerMixin, ListView):
     context_object_name = "wanted"
 
 
-class WantCreateView(LoginRequiredMixin, CreateView):
+class WantCreateView(LoginRequiredMixin, FormFeedbackMixin, UserFormMixin, CreateView):
     model = WantedGame
     form_class = WantedGameForm
     template_name = "collection/form.html"
@@ -130,7 +138,7 @@ class WantCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class WantUpdateView(OwnerMixin, UpdateView):
+class WantUpdateView(OwnerMixin, FormFeedbackMixin, UserFormMixin, UpdateView):
     model = WantedGame
     form_class = WantedGameForm
     template_name = "collection/form.html"

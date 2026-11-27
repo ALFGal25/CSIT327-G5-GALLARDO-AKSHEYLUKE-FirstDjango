@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found | Cart &amp; Case{% endblock %}
+
+{% block content %}
+<h2>404 - Page not found</h2>
+<p>We could not find what you were looking for. The link may be wrong, or the item may not exist (or may not be yours).</p>
+<div class="actions">
+    <a class="btn" href="{% url 'dashboard' %}">Back to dashboard</a>
+    <a class="btn btn-light" href="{% url 'game_list' %}">My collection</a>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Access denied | Cart &amp; Case{% endblock %}
+
+{% block content %}
+<h2>403 - Access denied</h2>
+<p>You do not have permission to open this page.</p>
+<div class="actions">
+    <a class="btn" href="{% url 'dashboard' %}">Back to dashboard</a>
+</div>
+{% endblock %}
