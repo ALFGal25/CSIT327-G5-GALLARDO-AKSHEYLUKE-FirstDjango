@@ -128,3 +128,58 @@ class CartAndCaseTests(TestCase):
     def test_dashboard_empty_value_is_zero(self):
         r = self.client.get(reverse("dashboard"))
         self.assertContains(r, "₱0.00")
+
+    # --- extra tests for hardening
+    def test_unknown_url_shows_custom_404(self):
+        r = self.client.get("/no-such-page/")
+        self.assertEqual(r.status_code, 404)
+        self.assertTemplateUsed(r, "404.html")
+
+    def test_duplicate_game_needs_confirmation(self):
+        self.make_game()
+        data = {"title": "super mario world", "platform": "SNES", "condition": "GOOD",
+                "completeness": "LOOSE", "price": "100"}
+        r = self.client.post(reverse("game_add"), data)
+        self.assertContains(r, "You already own")
+        self.assertEqual(Game.objects.count(), 1)
+        self.client.post(reverse("game_add"), {**data, "allow_duplicate": "on"})
+        self.assertEqual(Game.objects.count(), 2)
+
+    def test_collector_cannot_open_user_list(self):
+        self.assertEqual(self.client.get(reverse("user_list")).status_code, 403)
+
+    def test_staff_can_open_user_list(self):
+        self.user.is_staff = True
+        self.user.save()
+        self.assertContains(self.client.get(reverse("user_list")), "other")
+
+    def test_cannot_want_owned_game(self):
+        self.make_game()
+        r = self.client.post(reverse("want_add"), {
+            "title": "Super Mario World", "platform": "SNES", "expected_price": ""})
+        self.assertContains(r, "no need to want it")
+        self.assertEqual(WantedGame.objects.count(), 0)
+
+    def test_cannot_want_same_game_twice(self):
+        data = {"title": "Metroid", "platform": "NES", "expected_price": ""}
+        self.client.post(reverse("want_add"), data)
+        r = self.client.post(reverse("want_add"), data)
+        self.assertContains(r, "already on your want list")
+        self.assertEqual(WantedGame.objects.count(), 1)
+
+    def test_price_over_limit_rejected(self):
+        r = self.client.post(reverse("game_add"), {
+            "title": "Too Pricey", "platform": "NES", "condition": "GOOD",
+            "completeness": "LOOSE", "price": "1000001"})
+        self.assertContains(r, "cannot be more than")
+        self.assertFalse(Game.objects.filter(title="Too Pricey").exists())
+
+    def test_duplicate_email_rejected_at_signup(self):
+        self.other.email = "taken@example.com"
+        self.other.save()
+        self.client.logout()
+        r = self.client.post(reverse("signup"), {
+            "username": "newbie", "email": "TAKEN@example.com",
+            "password1": "Str0ngPass!word", "password2": "Str0ngPass!word"})
+        self.assertContains(r, "already uses this email")
+        self.assertFalse(User.objects.filter(username="newbie").exists())
